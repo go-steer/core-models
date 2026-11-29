@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.16.1 (2026-11-29)
+
 ### Changed
 
 - **The built-in pricing table is regenerated** from LiteLLM (2026-11-29):
