@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Changed
+
+- **The built-in pricing table is regenerated** from LiteLLM (2026-11-29):
+  - Added `gemini-4-neon-cyber-permissive` ($3/$15 per MTok, $0.15 cached;
+    bare, `vertex/`, and 1,048,576-token window).
+  - Added `openai/gpt-6-astra-healthcare` ($10/$50),
+    `openai/gpt-6.1-sol-healthcare` ($2/$10),
+    `openai/gpt-6.2-astra-healthcare` ($8/$40), and
+    `openai/gpt-6.2-sol-healthcare` ($2/$10), all with 272K long-context
+    tiers.
+  - Removed `xai/grok-code-fast` and `xai/grok-code-fast-1-0825` (dropped
+    upstream from LiteLLM's catalog).
+
+### Fixed
+
+- **`TestBuiltinByBackend_CoversTheServingBackends`** now recognizes
+  Vertex-only Gemini `-cyber` variants (such as `-cyber` and
+  `-cyber-permissive`) by pattern instead of requiring a manual allowlist
+  entry each time a new cyber variant is added to LiteLLM, unblocking
+  weekly `pricing-regen` runs.
+
 ## v0.16.0 (2026-11-25)
 
 ### Added

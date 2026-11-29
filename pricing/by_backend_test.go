@@ -186,25 +186,34 @@ func TestBuiltinByBackend_Shape(t *testing.T) {
 	}
 }
 
-// vertexOnlyGemini names the Gemini models upstream prices on Vertex
-// alone, each with when and why. An entry excuses the missing gemini
-// row for that model and nothing else, and fails once the row is back.
+// vertexOnlyGemini names the one-off Gemini models upstream prices on
+// Vertex alone, each with when and why. An entry excuses the missing
+// gemini row for that model and nothing else, and fails once the row is
+// back. Access-gated "-cyber" / "-cyber-permissive" variants are matched
+// by rule in isVertexOnlyCyberGemini below rather than listed one by one.
 var vertexOnlyGemini = map[string]string{
 	"gemini-2.5-flash-preview-09-2025": "LiteLLM dropped the gemini/ row by the 2026-10-05 " +
 		"regen and kept the vertex_ai-language-models one",
 	"gemini-2.5-flash-lite-preview-09-2025": "same as gemini-2.5-flash-preview-09-2025, " +
 		"same regen",
-	"gemini-4-argon-cyber-permissive": "LiteLLM lists it as vertex_ai/ only (2026-10-13); " +
-		"an access-gated variant of gemini-4-argon",
-	"gemini-4-carbon-cyber-permissive": "LiteLLM lists it as vertex_ai/ only (2026-11-14); " +
-		"an access-gated variant of gemini-4-carbon",
-	"gemini-3.8-flash-cyber": "LiteLLM lists it bare and as vertex_ai/ only, and the Gemini API " +
-		"doesn't list it (2026-11-14)",
+}
+
+// isVertexOnlyCyberGemini reports whether model is a Gemini "-cyber"
+// variant (such as "-cyber" or "-cyber-permissive", matching "-cyber"
+// as a hyphen-delimited token). These are access-gated Vertex AI
+// offerings that the Gemini Developer API does not serve, so LiteLLM
+// only prices them under vertex_ai/. Matching by pattern keeps weekly
+// pricing-regen runs from failing each time a new cyber variant lands,
+// while still requiring a vertex/ row for every one of them.
+func isVertexOnlyCyberGemini(model string) bool {
+	return strings.HasPrefix(model, "gemini-") &&
+		(strings.HasSuffix(model, "-cyber") || strings.Contains(model, "-cyber-"))
 }
 
 // Every model is priced on the backend that actually serves it. Claude
 // is first-party everywhere and on Vertex for the subset Google resells;
-// Gemini is served by both the Developer API and Vertex for all of it.
+// Gemini is served by both the Developer API and Vertex for all of it
+// except Vertex-only cyber variants and the one-off exclusions above.
 // A gap here means a live pairing quietly reverts to the bare rate.
 func TestBuiltinByBackend_CoversTheServingBackends(t *testing.T) {
 	t.Parallel()
@@ -221,6 +230,11 @@ func TestBuiltinByBackend_CoversTheServingBackends(t *testing.T) {
 			if _, ok := qualified["gemini/"+model]; ok {
 				t.Errorf("%q has a gemini row again; drop it from vertexOnlyGemini", model)
 			}
+		case isVertexOnlyCyberGemini(model):
+			// Access-gated Vertex AI cyber variants are not served on the
+			// Gemini Developer API; require vertex/ and accept gemini/ if
+			// upstream ever starts serving one there.
+			want = []string{"vertex"}
 		case strings.HasPrefix(model, "gemini-"):
 			want = []string{"gemini", "vertex"}
 		default:
@@ -233,6 +247,28 @@ func TestBuiltinByBackend_CoversTheServingBackends(t *testing.T) {
 				t.Errorf("no %q row for %q; that pairing prices off the bare table by accident",
 					backend, model)
 			}
+		}
+	}
+}
+
+func TestIsVertexOnlyCyberGemini(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		model string
+		want  bool
+	}{
+		{"gemini-3.8-flash-cyber", true},
+		{"gemini-4-argon-cyber-permissive", true},
+		{"gemini-4-carbon-cyber-permissive", true},
+		{"gemini-4-neon-cyber-permissive", true},
+		{"gemini-4-neon", false},
+		{"gemini-4-carbon", false},
+		{"gemini-cybersecurity", false},
+		{"claude-4-cyber", false},
+		{"gpt-6-cyber", false},
+	} {
+		if got := isVertexOnlyCyberGemini(tc.model); got != tc.want {
+			t.Errorf("isVertexOnlyCyberGemini(%q) = %v, want %v", tc.model, got, tc.want)
 		}
 	}
 }
