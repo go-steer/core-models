@@ -35,6 +35,12 @@
   `ErrIncompleteStream`, and an answer with nothing else ends in
   `ErrEmptyResponse`.
 
+### Fixed
+
+- **`adkv2` now ships its own Apache-2.0 `LICENSE` file** so `go-licenses`
+  and `pkg.go.dev` detect `github.com/go-steer/core-models/adkv2` as
+  `Apache-2.0` instead of `Unknown`.
+
 ### Security
 
 - **`golang.org/x/net` moves to v0.64.0 and `toolchain` to `go1.26.12`** in
