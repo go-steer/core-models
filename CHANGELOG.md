@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.17.0 (2026-12-11)
+
 ### Changed
 
 - **`adkv2` builds against ADK v2.9.0, and requires it.** ADK 2.9.0 added
@@ -19,7 +21,17 @@
   importing ADK. The conversions leave them out, as they leave out
   `Tools`: a wrapped model ignores an agent's `ContextCacheConfig` and
   reports no cache state. The Gemini dialect's own caching is unchanged.
-
+- **The built-in pricing table is regenerated** from LiteLLM (2026-12-07):
+  - Updated `gemini-4-argon` and `gemini-4-carbon` rates from $2/$10 to
+    $4/$20 per MTok ($0.10 to $0.20 cached) across bare, `gemini/`, and
+    `vertex/` rows.
+  - Updated `openai/gpt-5.6` and `openai/gpt-5.6-sol` rates from $4/$20 to
+    $5/$30 per MTok ($0.40 to $0.50 cached, $5 to $6.25 cache write; >272K
+    long-context tier from $8/$30 to $10/$45, $0.80 to $1 cached, $10 to
+    $12.50 cache write), and added the $50/MTok >272K cache-write rate on
+    `openai/gpt-6-cyber`.
+  - Added `vertex-maas/deepseek-ai/deepseek-v4.1-flash-1017-maas`
+    ($0.30/$1.20 per MTok, $0.006 cached).
 - **A Gemini stream cut short now ends in an error.** A streamed answer that
   carried content and then ended, with no error, before any chunk gave a
   finish reason or an error code used to complete with the partial text as
