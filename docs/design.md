@@ -146,14 +146,16 @@ type LLM interface {
 }
 
 // Request mirrors model.LLMRequest minus Tools (map[string]any of ADK tool
-// objects, which adapters never read: the wire tools come from Config.Tools).
+// objects, which adapters never read: the wire tools come from Config.Tools)
+// and minus ADK's context-cache fields (CacheConfig, CacheMetadata,
+// PreviousPromptTokenCount), whose types are ADK's own.
 type Request struct {
     Model    string
     Contents []*genai.Content
     Config   *genai.GenerateContentConfig
 }
 
-// Response mirrors model.LLMResponse.
+// Response mirrors model.LLMResponse minus CacheMetadata (an ADK type).
 type Response struct { /* Content, UsageMetadata, CustomMetadata, ModelVersion,
     Partial, TurnComplete, FinishReason, ErrorCode, ErrorMessage, ... */ }
 ```

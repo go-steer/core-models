@@ -10,9 +10,13 @@ sidebar:
 Every adapter implements `llm.LLM`: a model you send one request to and
 get back one complete response, or a stream of partial responses followed
 by a complete one. Its request and response types copy ADK's `model`
-package field for field. The only exception is ADK's tool map, which no
-adapter needs: the tool declarations a provider sends travel in the
-request's genai config.
+package field for field, with two exceptions. ADK's tool map is left out
+because no adapter needs it: the tool declarations a provider sends travel
+in the request's genai config. ADK's explicit context caching (the
+request's cache config, cache metadata and previous prompt token count,
+and the response's cache metadata) is left out because those types are
+ADK's own. A model behind `adkv2.Wrap` ignores an agent's context cache
+config and reports no cache state.
 
 Mirroring rather than importing ADK is deliberate. Each ADK major's model
 interface has the same shape but is a different Go type, so a library that
@@ -33,7 +37,7 @@ The adapter module converts by copying fields. It has two functions:
 
 Their tests compare the mirror against ADK's own types with reflection,
 so an ADK upgrade that adds a field fails the build instead of losing the
-field silently.
+field silently. The fields left out are named in those tests.
 
 A presubmit protects this layout: **core module imports no ADK** fails if
 any package in the core module reaches an ADK major, directly or through a

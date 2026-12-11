@@ -43,18 +43,22 @@ type LLM interface {
 	GenerateContent(ctx context.Context, req *Request, stream bool) iter.Seq2[*Response, error]
 }
 
-// Request mirrors ADK's model.LLMRequest without its Tools field. That
-// field maps tool names to ADK tool objects for ADK's own flows to
-// dispatch on; no adapter reads it, since the declarations a provider
-// sends come from Config.Tools.
+// Request mirrors ADK's model.LLMRequest minus its Tools field and
+// ADK's explicit context-cache fields (CacheConfig, CacheMetadata,
+// PreviousPromptTokenCount). Tools maps tool names to ADK tool objects
+// for ADK's own flows to dispatch on; no adapter reads it, since the
+// declarations a provider sends come from Config.Tools. The
+// context-cache fields carry ADK's own types, which package llm cannot
+// import without pulling ADK into the core module.
 type Request struct {
 	Model    string
 	Contents []*genai.Content
 	Config   *genai.GenerateContentConfig
 }
 
-// Response mirrors ADK's model.LLMResponse, JSON tags included (ADK v2
-// spells them; v1 has none, and Go's decoder matches either).
+// Response mirrors ADK's model.LLMResponse minus CacheMetadata (an ADK
+// type), JSON tags included (ADK v2 spells them; v1 has none, and Go's
+// decoder matches either).
 //
 // CustomMetadata is where an adapter attaches what genai's usage struct
 // cannot hold — see package usage.

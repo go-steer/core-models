@@ -4,6 +4,22 @@
 
 ### Changed
 
+- **`adkv2` builds against ADK v2.9.0, and requires it.** ADK 2.9.0 added
+  `Capabilities` to `model.LLM`, so `adkv2` v0.16.1 and earlier don't
+  compile beside it. The model `adkv2.Wrap` returns now has the method: it
+  reports the zero value, so ADK asks for structured output through its
+  synthetic tool when an agent sets both an output schema and tools. A
+  wrapped model that has a `Capabilities() model.Capabilities` method of
+  its own is asked instead. The module's `go` directive moves to 1.26.10,
+  which ADK 2.9.0 requires.
+- **`adkv2` drops ADK's context-cache fields.** ADK 2.9.0 also added
+  `CacheConfig`, `CacheMetadata` and `PreviousPromptTokenCount` to
+  `model.LLMRequest`, and `CacheMetadata` to `model.LLMResponse`. Their
+  types are ADK's own, so package `llm` can't mirror them without
+  importing ADK. The conversions leave them out, as they leave out
+  `Tools`: a wrapped model ignores an agent's `ContextCacheConfig` and
+  reports no cache state. The Gemini dialect's own caching is unchanged.
+
 - **A Gemini stream cut short now ends in an error.** A streamed answer that
   carried content and then ended, with no error, before any chunk gave a
   finish reason or an error code used to complete with the partial text as

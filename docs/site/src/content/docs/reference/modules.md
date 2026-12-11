@@ -62,6 +62,7 @@ tests run on the new version.
 |---|---|---|---|
 | `google.golang.org/genai` | v1.79.1 | 2026-11-25 | Latest stable. Adds `ThinkingLevelXhigh` (Gemini 4 Neon and Hydrogen accept `XHIGH`) and the `MALFORMED_RESPONSE` finish reason. Raised from v1.57.0 |
 | `github.com/anthropics/anthropic-sdk-go` | v1.84.0 | 2026-11-25 | Latest stable v1. v1.76.0 is the first with `thinking.type: between_tools`, Claude Sonnet 5.5's way to turn thinking off. Raised from v1.43.0 |
+| `google.golang.org/adk/v2` (`adkv2`) | v2.9.0 | 2026-12-11 | Required for `model.LLM.Capabilities()` added in ADK v2.9.0; also raises `adkv2`'s `go` directive from 1.26.6 to 1.26.10. Raised from v2.2.0 |
 
 genai v1.78 moved the Gemini Developer API's default version from `v1beta` to
 `v1` (Vertex AI stays on `v1beta1`). No recorded exchange covers the

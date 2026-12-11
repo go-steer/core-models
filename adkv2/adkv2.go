@@ -20,6 +20,14 @@
 // ADK's types, and this module's tests fail the day ADK adds a field
 // the mirror lacks. Pointers and maps are shared, not cloned, exactly as
 // passing the ADK value through would share them.
+//
+// Two groups of ADK fields have no counterpart and are dropped: the
+// request's Tools map, and ADK's explicit context caching (the request's
+// CacheConfig, CacheMetadata and PreviousPromptTokenCount, and the
+// response's CacheMetadata). A model wrapped by Wrap therefore never
+// sees an agent's ContextCacheConfig and reports no cache state; the
+// dialects' own caching (the Gemini dialect's vertexcache) is separate
+// and unchanged.
 package adkv2
 
 import (
@@ -55,6 +63,19 @@ type toADK struct{ inner llm.LLM }
 
 func (t toADK) Name() string { return t.inner.Name() }
 
+// Capabilities reports what the wrapped model says of itself when it has
+// a Capabilities method of ADK's shape, and ADK's zero value otherwise.
+// llm.LLM has no such method, so a core-models model reports the zero
+// value: ADK then asks for structured output through its synthetic tool
+// when an agent sets both an output schema and tools, which every
+// provider accepts.
+func (t toADK) Capabilities() model.Capabilities {
+	if c, ok := t.inner.(interface{ Capabilities() model.Capabilities }); ok {
+		return c.Capabilities()
+	}
+	return model.Capabilities{}
+}
+
 func (t toADK) GenerateContent(ctx context.Context, req *model.LLMRequest, stream bool) iter.Seq2[*model.LLMResponse, error] {
 	return func(yield func(*model.LLMResponse, error) bool) {
 		for resp, err := range t.inner.GenerateContent(ctx, Request(req), stream) {
@@ -81,7 +102,9 @@ func (f fromADK) GenerateContent(ctx context.Context, req *llm.Request, stream b
 
 // Request converts an ADK request. Its Tools map has no counterpart and
 // is dropped: it holds ADK tool objects for ADK's own dispatch, and the
-// declarations a provider sends are in Config.Tools.
+// declarations a provider sends are in Config.Tools. Its context-cache
+// fields (CacheConfig, CacheMetadata, PreviousPromptTokenCount) are
+// dropped too: no dialect reads them.
 func Request(r *model.LLMRequest) *llm.Request {
 	if r == nil {
 		return nil
@@ -89,7 +112,8 @@ func Request(r *model.LLMRequest) *llm.Request {
 	return &llm.Request{Model: r.Model, Contents: r.Contents, Config: r.Config}
 }
 
-// ADKRequest converts a core-models request. Tools is left nil.
+// ADKRequest converts a core-models request. Tools and the context-cache
+// fields are left zero.
 func ADKRequest(r *llm.Request) *model.LLMRequest {
 	if r == nil {
 		return nil
@@ -97,7 +121,8 @@ func ADKRequest(r *llm.Request) *model.LLMRequest {
 	return &model.LLMRequest{Model: r.Model, Contents: r.Contents, Config: r.Config}
 }
 
-// Response converts an ADK response.
+// Response converts an ADK response. Its CacheMetadata has no
+// counterpart and is dropped.
 func Response(r *model.LLMResponse) *llm.Response {
 	if r == nil {
 		return nil
@@ -123,7 +148,8 @@ func Response(r *model.LLMResponse) *llm.Response {
 	}
 }
 
-// ADKResponse converts a core-models response.
+// ADKResponse converts a core-models response. CacheMetadata is left
+// nil.
 func ADKResponse(r *llm.Response) *model.LLMResponse {
 	if r == nil {
 		return nil

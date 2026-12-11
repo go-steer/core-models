@@ -31,19 +31,56 @@ import (
 // The mirror must have every field ADK's type has, with the same type,
 // and nothing ADK's lacks. This is what fails the day an ADK bump adds
 // a field — the conversions would otherwise drop it in silence.
-func TestResponseMirrorsADKFieldForField(t *testing.T) {
-	assertSameFields(t, reflect.TypeFor[model.LLMResponse](), reflect.TypeFor[llm.Response](), nil)
+//
+// The fields named in the skip sets are the ones the conversions drop on
+// purpose. A field ADK adds later is in neither set, so it still fails
+// here until someone decides to mirror it or to drop it.
+func TestResponseMirrorsADKMinusContextCache(t *testing.T) {
+	assertSameFields(t, reflect.TypeFor[model.LLMResponse](), reflect.TypeFor[llm.Response](), responseDropped)
 }
 
-func TestRequestMirrorsADKMinusTools(t *testing.T) {
-	assertSameFields(t, reflect.TypeFor[model.LLMRequest](), reflect.TypeFor[llm.Request](), map[string]bool{"Tools": true})
+func TestRequestMirrorsADKMinusToolsAndContextCache(t *testing.T) {
+	assertSameFields(t, reflect.TypeFor[model.LLMRequest](), reflect.TypeFor[llm.Request](), requestDropped)
+}
+
+// requestDropped and responseDropped name the ADK fields with no
+// counterpart in package llm. Tools holds ADK tool objects. The rest are
+// ADK's explicit context caching (ADK 2.9.0): their types are ADK's own,
+// and the core module imports no ADK.
+var (
+	requestDropped = map[string]bool{
+		"Tools":                    true,
+		"CacheConfig":              true,
+		"CacheMetadata":            true,
+		"PreviousPromptTokenCount": true,
+	}
+	responseDropped = map[string]bool{"CacheMetadata": true}
+)
+
+// clearDropped zeroes the named fields of the struct v points at, so a
+// round trip is compared on the fields the conversions carry.
+func clearDropped(t *testing.T, v any, dropped map[string]bool) {
+	t.Helper()
+	s := reflect.ValueOf(v).Elem()
+	for name, ok := range dropped {
+		if !ok {
+			continue
+		}
+		f := s.FieldByName(name)
+		if !f.IsValid() {
+			t.Fatalf("clearDropped: %s has no field %q", s.Type(), name)
+		}
+		f.SetZero()
+	}
 }
 
 func assertSameFields(t *testing.T, adk, mirror reflect.Type, skip map[string]bool) {
 	t.Helper()
 	seen := map[string]bool{}
+	skipped := map[string]bool{}
 	for f := range adk.Fields() {
 		if skip[f.Name] {
+			skipped[f.Name] = true
 			continue
 		}
 		seen[f.Name] = true
@@ -54,6 +91,11 @@ func assertSameFields(t *testing.T, adk, mirror reflect.Type, skip map[string]bo
 		}
 		if m.Type != f.Type {
 			t.Errorf("%s.%s is %s, mirror has %s", adk, f.Name, f.Type, m.Type)
+		}
+	}
+	for name, ok := range skip {
+		if ok && !skipped[name] {
+			t.Errorf("skip entry %q does not exist on %s", name, adk)
 		}
 	}
 	for f := range mirror.Fields() {
@@ -85,6 +127,8 @@ func fill(t *testing.T, v any) {
 			f.SetBool(true)
 		case reflect.Float64:
 			f.SetFloat(0.5)
+		case reflect.Int32:
+			f.SetInt(1)
 		default:
 			t.Fatalf("fill: no rule for %s.%s of kind %s", s.Type(), s.Type().Field(i).Name, f.Kind())
 		}
@@ -99,21 +143,30 @@ func TestResponseRoundTripsThroughBothDirections(t *testing.T) {
 	}
 	adk := &model.LLMResponse{}
 	fill(t, adk)
-	if got := adkv2.ADKResponse(adkv2.Response(adk)); !reflect.DeepEqual(got, adk) {
-		t.Errorf("ADK → llm → ADK lost something:\n got %+v\nwant %+v", got, adk)
+	got := adkv2.ADKResponse(adkv2.Response(adk))
+	if got.CacheMetadata != nil {
+		t.Errorf("CacheMetadata = %v, want nil: it has no counterpart", got.CacheMetadata)
+	}
+	clearDropped(t, adk, responseDropped)
+	if !reflect.DeepEqual(got, adk) {
+		t.Errorf("ADK → llm → ADK lost something besides the dropped fields:\n got %+v\nwant %+v", got, adk)
 	}
 }
 
-func TestRequestRoundTripDropsOnlyTools(t *testing.T) {
+func TestRequestRoundTripDropsOnlyToolsAndContextCache(t *testing.T) {
 	adk := &model.LLMRequest{}
 	fill(t, adk)
 	got := adkv2.ADKRequest(adkv2.Request(adk))
 	if got.Tools != nil {
 		t.Errorf("Tools = %v, want nil: it has no counterpart", got.Tools)
 	}
-	adk.Tools = nil
+	if got.CacheConfig != nil || got.CacheMetadata != nil || got.PreviousPromptTokenCount != 0 {
+		t.Errorf("context-cache fields = %v, %v, %d, want zero: they have no counterpart",
+			got.CacheConfig, got.CacheMetadata, got.PreviousPromptTokenCount)
+	}
+	clearDropped(t, adk, requestDropped)
 	if !reflect.DeepEqual(got, adk) {
-		t.Errorf("ADK → llm → ADK lost something besides Tools:\n got %+v\nwant %+v", got, adk)
+		t.Errorf("ADK → llm → ADK lost something besides the dropped fields:\n got %+v\nwant %+v", got, adk)
 	}
 }
 
@@ -191,5 +244,26 @@ func TestWrapAndFromADKUnwrapEachOther(t *testing.T) {
 	f := &fake{}
 	if got := adkv2.FromADK(adkv2.Wrap(f)); got != llm.LLM(f) {
 		t.Errorf("FromADK(Wrap(m)) = %T, want m itself", got)
+	}
+}
+
+// capable is a core model that also reports ADK capabilities.
+type capable struct {
+	fake
+	caps model.Capabilities
+}
+
+func (c *capable) Capabilities() model.Capabilities { return c.caps }
+
+func TestWrapReportsNoCapabilityForAModelThatDeclaresNone(t *testing.T) {
+	if got := adkv2.Wrap(&fake{}).Capabilities(); got != (model.Capabilities{}) {
+		t.Errorf("Capabilities = %+v, want the zero value", got)
+	}
+}
+
+func TestWrapForwardsTheCapabilitiesAModelDeclares(t *testing.T) {
+	want := model.Capabilities{AcceptsOutputSchemaAndTools: true}
+	if got := adkv2.Wrap(&capable{caps: want}).Capabilities(); got != want {
+		t.Errorf("Capabilities = %+v, want %+v", got, want)
 	}
 }
