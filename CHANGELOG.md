@@ -19,6 +19,15 @@
   `ErrIncompleteStream`, and an answer with nothing else ends in
   `ErrEmptyResponse`.
 
+### Security
+
+- **`golang.org/x/net` moves to v0.64.0 and `toolchain` to `go1.26.12`** in
+  both modules for GO-2026-7049 (HTTPS proxy HTTP/2 connection pooling),
+  GO-2026-7051 (IDNA CPU consumption) and GO-2026-7052 (`httputil` trailer
+  CPU consumption), which `govulncheck` reaches in both modules. Consumers
+  need Go 1.26.12+ (or Go 1.27.5+) in their own builds to be clear of the
+  standard library issues.
+
 ## v0.16.1 (2026-11-29)
 
 ### Changed

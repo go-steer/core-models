@@ -84,11 +84,11 @@ Exceptions are made for security fixes:
 | Floor | Why |
 |---|---|
 | `google.golang.org/grpc` v1.83.1 | GO-2026-6348. Both products were already at or above it |
-| `golang.org/x/net` v0.60.0 | GO-2026-6611, -6612 and -6617 (HTTP/2). This raised consumers' floor to the fixed version |
+| `golang.org/x/net` v0.64.0 | GO-2026-6611, -6612, -6617, -7051 and -7052 (HTTP/2 and IDNA). Raised from v0.60.0 to the fixed version (pulling `x/crypto` v0.60.0, `x/sys` v0.50.0, `x/text` v0.44.0, and `x/sync` v0.25.0 in core) |
 | `go.opentelemetry.io/otel/trace` v1.47.0 | GO-2026-6974 (attribute length limit bypass), reached through genai's credentials transport. Raised from v1.44.0 with `otel` and `otel/metric` |
 
-Each `go.mod` also carries `toolchain go1.26.11` for the standard library's
-fixes to the HTTP/2, `crypto/x509` and `net/http` (GO-2026-6859) issues. A
-`toolchain` line governs only this repository's own builds and CI; it is not
-imposed on consumers. They need Go 1.26.11 or later in their own builds to be
-clear of those issues.
+Each `go.mod` also carries `toolchain go1.26.12` for the standard library's
+fixes to the HTTP/2, `crypto/x509` and `net/http` (GO-2026-6859, -7049,
+-7051 and -7052) issues. A `toolchain` line governs only this repository's
+own builds and CI; it is not imposed on consumers. They need Go 1.26.12+
+(or Go 1.27.5+) in their own builds to be clear of those issues.
