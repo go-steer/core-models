@@ -267,3 +267,11 @@ func TestWrapForwardsTheCapabilitiesAModelDeclares(t *testing.T) {
 		t.Errorf("Capabilities = %+v, want %+v", got, want)
 	}
 }
+
+// TestADKAgentNameLabelMatchesCoreConstant pins the label key that
+// internal/openaishared exempts without importing ADK (decision D2).
+func TestADKAgentNameLabelMatchesCoreConstant(t *testing.T) {
+	if got, want := model.AgentNameLabel, "adk_agent_name"; got != want {
+		t.Errorf("model.AgentNameLabel = %q, want %q — update adkAgentNameLabel in internal/openaishared", got, want)
+	}
+}

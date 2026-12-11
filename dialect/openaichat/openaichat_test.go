@@ -824,6 +824,7 @@ func TestASettingChatCannotCarryIsRefused(t *testing.T) {
 		"cached content":  {CachedContent: "projects/p/locations/l/cachedContents/c"},
 		"modalities":      {ResponseModalities: []string{"AUDIO"}},
 		"labels":          {Labels: map[string]string{"team": "sre"}},
+		"mixed labels":    {Labels: map[string]string{"adk_agent_name": "core_agent", "team": "sre"}},
 		"MIME type":       {ResponseMIMEType: "text/x.enum"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -856,5 +857,16 @@ func TestASettingChatCannotCarryIsRefused(t *testing.T) {
 	b := s.body(0)
 	if b["stop"] == nil || b["seed"] == nil || b["presence_penalty"] == nil || b["response_format"] == nil {
 		t.Errorf("carried settings missing from the request: %v", b)
+	}
+
+	// ADK v2.9.0 unconditionally stamps Labels["adk_agent_name"] on every call;
+	// openai-chat must drop that label rather than refusing the request.
+	s2 := newServer(t, reply{body: okReply})
+	m2 := client(t, s2, nil).Model("Qwen/Qwen3-Coder-Next")
+	complete(t, m2, &llm.Request{Contents: []*genai.Content{userText("hi")}, Config: &genai.GenerateContentConfig{
+		Labels: map[string]string{"adk_agent_name": "core_agent"},
+	}})
+	if _, hasLabels := s2.body(0)["labels"]; hasLabels {
+		t.Errorf("adk_agent_name label leaked onto wire body: %v", s2.body(0))
 	}
 }

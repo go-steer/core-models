@@ -79,3 +79,52 @@ func TestThinkingIsFittedOnTheWire(t *testing.T) {
 		t.Error("the caller's config was changed")
 	}
 }
+
+// TestLabelsStrippedOnDeveloperAPIKeptOnVertex: ADK v2.9.0 stamps
+// Config.Labels["adk_agent_name"] on every model call. Vertex AI accepts
+// request labels for per-agent billing, while the Gemini Developer API
+// rejects them, so the Developer API backend strips Labels on a copy
+// without mutating the caller's config.
+func TestLabelsStrippedOnDeveloperAPIKeptOnVertex(t *testing.T) {
+	for _, stream := range []bool{false, true} {
+		mode := "unary"
+		replyFn := func() func(http.ResponseWriter, *http.Request) { return jsonReply(http.StatusOK, answer) }
+		if stream {
+			mode = "stream"
+			replyFn = func() func(http.ResponseWriter, *http.Request) { return sse(answer) }
+		}
+		t.Run("developer API strips labels/"+mode, func(t *testing.T) {
+			s := &server{steps: []func(http.ResponseWriter, *http.Request){replyFn()}}
+			c := apiClient(t, s, gemini.Options{})
+			req := &llm.Request{
+				Contents: []*genai.Content{genai.NewContentFromText("hi", genai.RoleUser)},
+				Config:   &genai.GenerateContentConfig{Labels: map[string]string{"adk_agent_name": "core_agent"}},
+			}
+			if _, err := collect(t, c.Model("gemini-3.6-flash"), context.Background(), req, stream); err != nil {
+				t.Fatal(err)
+			}
+			if got, present := s.bodies[0]["labels"]; present {
+				t.Errorf("developer API wire body carried labels = %v, want stripped", got)
+			}
+			if req.Config.Labels["adk_agent_name"] != "core_agent" {
+				t.Errorf("caller's req.Config.Labels mutated: %v", req.Config.Labels)
+			}
+		})
+
+		t.Run("vertex AI keeps labels/"+mode, func(t *testing.T) {
+			s := &server{steps: []func(http.ResponseWriter, *http.Request){replyFn()}}
+			c := vertexClient(t, s, gemini.BuiltinTools{})
+			req := &llm.Request{
+				Contents: []*genai.Content{genai.NewContentFromText("hi", genai.RoleUser)},
+				Config:   &genai.GenerateContentConfig{Labels: map[string]string{"adk_agent_name": "core_agent"}},
+			}
+			if _, err := collect(t, c.Model("gemini-3.6-flash"), context.Background(), req, stream); err != nil {
+				t.Fatal(err)
+			}
+			labels, _ := s.bodies[0]["labels"].(map[string]any)
+			if labels["adk_agent_name"] != "core_agent" {
+				t.Errorf("vertex AI wire body labels = %v, want adk_agent_name=core_agent", s.bodies[0]["labels"])
+			}
+		})
+	}
+}

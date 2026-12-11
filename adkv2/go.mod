@@ -5,7 +5,7 @@ go 1.26.10
 toolchain go1.26.12
 
 require (
-	github.com/go-steer/core-models v0.17.0
+	github.com/go-steer/core-models v0.17.1
 	google.golang.org/adk/v2 v2.9.0
 	google.golang.org/genai v1.79.1
 )
