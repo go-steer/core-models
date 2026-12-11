@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## v0.17.1 (2026-12-11)
+
+### Fixed
+
+- **OpenAI dialects drop ADK v2.9.0's `adk_agent_name` label instead of
+  refusing every call.** ADK 2.9.0 unconditionally stamps
+  `Config.Labels["adk_agent_name"]` on every model request for Vertex AI
+  billing attribution. `dialect/openaichat` and `dialect/openairesp` now
+  ignore that key while still refusing any caller-supplied label.
+- **Gemini Developer API strips `Config.Labels` on the wire.** The Developer
+  API rejects request labels (unlike Vertex AI, which accepts them for
+  billing). `dialect/gemini` now clears `Labels` on its config copy when
+  targeting `genai.BackendGeminiAPI`, leaving Vertex AI unchanged and never
+  mutating the caller's config.
+
 ## v0.17.0 (2026-12-11)
 
 ### Changed

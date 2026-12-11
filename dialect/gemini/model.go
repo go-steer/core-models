@@ -67,6 +67,12 @@ func (m *baseModel) GenerateContent(ctx context.Context, req *llm.Request, strea
 	}
 	contents := withUserTail(req.Contents)
 	cfg := withHeaders(req.Config)
+	// The Gemini Developer API rejects request labels (unlike Vertex AI);
+	// strip on our copy before unary/streaming dispatch so ADK v2.9.0's
+	// flow-stamped adk_agent_name does not fail Developer API calls.
+	if m.client.ClientConfig().Backend == genai.BackendGeminiAPI {
+		cfg.Labels = nil
+	}
 	name := req.Model
 	if name == "" {
 		name = m.name

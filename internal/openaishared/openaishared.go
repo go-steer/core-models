@@ -329,7 +329,7 @@ func UnsupportedConfig(cfg *genai.GenerateContentConfig) string {
 		return "media resolution"
 	case cfg.RoutingConfig != nil || cfg.ModelSelectionConfig != nil:
 		return "model routing"
-	case len(cfg.Labels) > 0:
+	case hasUnsupportedLabels(cfg.Labels):
 		return "labels"
 	case cfg.ServiceTier != "":
 		return "service tier"
@@ -347,4 +347,22 @@ func UnsupportedConfig(cfg *genai.GenerateContentConfig) string {
 // all the OpenAI dialects produce. None asked for counts as text.
 func TextOnly(modalities []string) bool {
 	return len(modalities) == 0 || (len(modalities) == 1 && strings.EqualFold(modalities[0], "TEXT"))
+}
+
+// adkAgentNameLabel matches ADK v2.9.0's model.AgentNameLabel, which ADK's
+// agent flow stamps onto GenerateContentConfig.Labels on every model call for
+// Vertex billing attribution. The core module cannot import ADK (decision D2);
+// adkv2's tests pin that this string matches model.AgentNameLabel.
+const adkAgentNameLabel = "adk_agent_name"
+
+// hasUnsupportedLabels reports whether labels holds any caller-supplied key
+// that OpenAI endpoints cannot carry. ADK's flow-stamped adk_agent_name key is
+// dropped, while any other label is still refused.
+func hasUnsupportedLabels(labels map[string]string) bool {
+	for k := range labels {
+		if k != adkAgentNameLabel {
+			return true
+		}
+	}
+	return false
 }

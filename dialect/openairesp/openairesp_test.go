@@ -398,6 +398,7 @@ func TestUnsupportedSettingsAreRefused(t *testing.T) {
 		"speech":         {SpeechConfig: &genai.SpeechConfig{}},
 		"mime":           {ResponseMIMEType: "text/x.enum"},
 		"labels":         {Labels: map[string]string{"team": "sre"}},
+		"mixed labels":   {Labels: map[string]string{"adk_agent_name": "core_agent", "team": "sre"}},
 		"media":          {MediaResolution: genai.MediaResolutionHigh},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -406,6 +407,17 @@ func TestUnsupportedSettingsAreRefused(t *testing.T) {
 				t.Error("accepted")
 			}
 		})
+	}
+
+	// ADK v2.9.0 unconditionally stamps Labels["adk_agent_name"] on every call;
+	// openai-responses must drop that label rather than refusing the request.
+	s := newServer(t, reply{body: `{"id":"r","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"hi"}]}]}`})
+	complete(t, client(t, s, nil).Model("m"), &llm.Request{
+		Contents: []*genai.Content{userText("x")},
+		Config:   &genai.GenerateContentConfig{Labels: map[string]string{"adk_agent_name": "core_agent"}},
+	})
+	if _, hasLabels := s.body(0)["labels"]; hasLabels {
+		t.Errorf("adk_agent_name label leaked onto wire body: %v", s.body(0))
 	}
 }
 
