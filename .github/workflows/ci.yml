@@ -89,6 +89,8 @@ jobs:
         run: dev/ci/presubmits/mod-tidy.sh
       - name: govulncheck
         run: dev/ci/presubmits/vuln.sh
+      - name: go-licenses
+        run: dev/ci/presubmits/licenses.sh
       - name: core module imports no ADK
         run: dev/ci/presubmits/core-no-adk.sh
       - name: shell-lint
