@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.17.2 (2026-12-17)
+
+### Changed
+
+- **The built-in pricing table is regenerated** from LiteLLM (2026-12-17, #124):
+  - Removed `openai/gpt-4o-mini-search-preview` and `openai/gpt-4o-search-preview` (removed upstream).
+
 ## v0.17.1 (2026-12-11)
 
 ### Fixed
