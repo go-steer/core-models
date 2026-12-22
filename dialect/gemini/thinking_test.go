@@ -60,6 +60,13 @@ func TestFitThinkingGemini4(t *testing.T) {
 		{"MAX on carbon", "gemini-4-carbon", level(llm.ThinkingLevelMax), genai.ThinkingLevelHigh},
 		{"resource path", "publishers/google/models/gemini-4-neon", level(llm.ThinkingLevelMax), genai.ThinkingLevelXhigh},
 		{"level outranks budget", "gemini-4-neon", &genai.ThinkingConfig{ThinkingLevel: genai.ThinkingLevelMedium, ThinkingBudget: genai.Ptr[int32](32768)}, genai.ThinkingLevelMedium},
+		{"MINIMAL on helium", "gemini-helium", level(genai.ThinkingLevelMinimal), genai.ThinkingLevelMinimal},
+		{"XHIGH on helium", "gemini-helium", level(genai.ThinkingLevelXhigh), genai.ThinkingLevelXhigh},
+		{"MAX on helium", "gemini-helium", level(llm.ThinkingLevelMax), genai.ThinkingLevelXhigh},
+		{"budget on helium", "gemini-helium", budget(1024), genai.ThinkingLevelLow},
+		{"dynamic budget on helium", "gemini-helium", budget(-1), ""},
+		{"resource path helium", "publishers/google/models/gemini-helium", level(genai.ThinkingLevelMinimal), genai.ThinkingLevelMinimal},
+		{"assumed gemini-4-helium MINIMAL", "gemini-4-helium", level(genai.ThinkingLevelMinimal), genai.ThinkingLevelMinimal},
 	} {
 		got := fitThinking(tc.model, tc.in)
 		if got.ThinkingBudget != nil {

@@ -29,17 +29,21 @@ import (
 // Gemini 4 takes a thinking level and nothing else. Measured 2026-11-25
 // on Vertex AI `global`:
 //
-//	model              budget (any, 0 too)   MINIMAL   LOW-HIGH   XHIGH   budget+level
-//	gemini-4-neon      400 "use level"       400       accepted   accepted   400
-//	gemini-4-hydrogen  400 "use level"       400       accepted   accepted   400
-//	gemini-4-carbon    400 "use level"       400       accepted   400        400
+//	model              budget (any, 0 too)   MINIMAL    LOW-HIGH   XHIGH      budget+level
+//	gemini-4-neon      400 "use level"       400        accepted   accepted   400
+//	gemini-4-hydrogen  400 "use level"       400        accepted   accepted   400
+//	gemini-4-carbon    400 "use level"       400        accepted   400        400
+//	gemini-helium      400 "use level"       accepted   accepted   accepted   dropped
+//
+// (`gemini-helium` measured 2026-12-22 on Vertex AI `global`; `MAX` is 400.)
 //
 // So on Gemini 4: a level outranks a budget, which is dropped; a budget
-// alone becomes the nearest level (budgetLevel); MINIMAL becomes LOW,
-// since thinking cannot be turned off; XHIGH and llm.ThinkingLevelMax
-// become the model's highest level. Argon is documented with Carbon (top
-// level HIGH) and an unknown Gemini 4 or later model is given HIGH, the
-// highest level every measured one accepts. Levels are read
+// alone becomes the nearest level (budgetLevel); MINIMAL becomes LOW
+// except on models that accept MINIMAL (`helium`); XHIGH and
+// llm.ThinkingLevelMax become the model's highest level. Argon is
+// documented with Carbon (top level HIGH) and an unknown Gemini 4 or
+// later model is given HIGH, the highest level every measured one
+// accepts. Levels are read
 // case-insensitively.
 //
 // Other Gemini models pass through unchanged, except
@@ -48,7 +52,7 @@ func fitThinking(modelID string, tc *genai.ThinkingConfig) *genai.ThinkingConfig
 	if tc == nil {
 		return nil
 	}
-	top, gemini4 := gemini4TopLevel(modelID)
+	bounds, gemini4 := gemini4Thinking(modelID)
 	if !gemini4 {
 		if !strings.EqualFold(string(tc.ThinkingLevel), string(llm.ThinkingLevelMax)) {
 			return tc
@@ -65,9 +69,11 @@ func fitThinking(modelID string, tc *genai.ThinkingConfig) *genai.ThinkingConfig
 	c.ThinkingBudget = nil
 	switch c.ThinkingLevel {
 	case genai.ThinkingLevelMinimal:
-		c.ThinkingLevel = genai.ThinkingLevelLow
+		if !bounds.allowsMinimal {
+			c.ThinkingLevel = genai.ThinkingLevelLow
+		}
 	case genai.ThinkingLevelXhigh, llm.ThinkingLevelMax:
-		c.ThinkingLevel = top
+		c.ThinkingLevel = bounds.top
 	}
 	return &c
 }
@@ -90,27 +96,39 @@ func budgetLevel(budget int32) genai.ThinkingLevel {
 	}
 }
 
-// gemini4TopLevel reports whether modelID is a Gemini 4 or later model
+type gemini4Bounds struct {
+	top           genai.ThinkingLevel
+	allowsMinimal bool
+}
+
+// gemini4Thinking reports whether modelID is a Gemini 4 or later model
 // (geminiMajorVersion, so a resource path prefix and case are ignored)
-// and, if so, the highest thinking level it accepts. Only the Gemini 4
-// families are measured; a later model is treated as Gemini 4 with an
-// unknown family, which takes no budget and tops out at HIGH.
-func gemini4TopLevel(modelID string) (genai.ThinkingLevel, bool) {
+// and, if so, its thinking-level bounds. Only the Gemini 4 families are
+// measured; a later model is treated as Gemini 4 with an unknown family,
+// which takes no budget, clamps MINIMAL to LOW, and tops out at HIGH.
+func gemini4Thinking(modelID string) (gemini4Bounds, bool) {
 	if geminiMajorVersion(modelID) < 4 {
-		return "", false
+		return gemini4Bounds{}, false
 	}
 	if i := strings.LastIndexByte(modelID, '/'); i >= 0 {
 		modelID = modelID[i+1:]
 	}
-	rest, ok := strings.CutPrefix(strings.ToLower(modelID), "gemini-4-")
-	if !ok {
-		return genai.ThinkingLevelHigh, true
-	}
-	family, _, _ := strings.Cut(rest, "-")
-	switch family {
-	case "neon", "hydrogen":
-		return genai.ThinkingLevelXhigh, true
+	lower := strings.ToLower(modelID)
+	var family string
+	switch {
+	case strings.HasPrefix(lower, "gemini-4-"):
+		family, _, _ = strings.Cut(strings.TrimPrefix(lower, "gemini-4-"), "-")
+	case lower == "gemini-helium" || strings.HasPrefix(lower, "gemini-helium-"):
+		family = "helium"
 	default:
-		return genai.ThinkingLevelHigh, true
+		return gemini4Bounds{top: genai.ThinkingLevelHigh}, true
+	}
+	switch family {
+	case "helium":
+		return gemini4Bounds{top: genai.ThinkingLevelXhigh, allowsMinimal: true}, true
+	case "neon", "hydrogen":
+		return gemini4Bounds{top: genai.ThinkingLevelXhigh}, true
+	default:
+		return gemini4Bounds{top: genai.ThinkingLevelHigh}, true
 	}
 }

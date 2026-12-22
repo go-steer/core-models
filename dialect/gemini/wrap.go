@@ -290,8 +290,10 @@ func hasFunctionDeclarations(req *llm.Request) bool {
 
 // geminiMajorVersion parses the major version from a model id
 // ("gemini-3.6-flash" → 3); a path-qualified id resolves by its last
-// segment. 0 when it does not parse, so a version-less alias
-// ("gemini-flash-latest") conservatively skips the mix.
+// segment. Unversioned Gemini 4 noble-gas ids ("gemini-helium",
+// including hyphen-suffixed variants) return 4. 0 when it does not
+// parse, so a version-less alias ("gemini-flash-latest") conservatively
+// skips the mix.
 func geminiMajorVersion(id string) int {
 	if i := strings.LastIndexByte(id, '/'); i >= 0 {
 		id = id[i+1:]
@@ -299,6 +301,9 @@ func geminiMajorVersion(id string) int {
 	rest, ok := strings.CutPrefix(strings.ToLower(id), "gemini-")
 	if !ok {
 		return 0
+	}
+	if rest == "helium" || strings.HasPrefix(rest, "helium-") {
+		return 4
 	}
 	digits := rest
 	if i := strings.IndexFunc(rest, func(r rune) bool { return r < '0' || r > '9' }); i >= 0 {

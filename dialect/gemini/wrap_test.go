@@ -295,6 +295,7 @@ func TestPreThreeModelsSkipTheMix(t *testing.T) {
 		{"2.5 without function tools keeps", "gemini-2.5-pro", nil, true},
 		{"3.6 with function tools keeps", "gemini-3.6-flash", fnTools(), true},
 		{"3 with function tools keeps", "gemini-3-pro", fnTools(), true},
+		{"gemini-helium with function tools keeps", "gemini-helium", fnTools(), true},
 		{"unparseable with function tools skips", "custom-tuned-model", fnTools(), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -322,6 +323,8 @@ func TestGeminiMajorVersion(t *testing.T) {
 		"gemini-3.6-flash": 3, "gemini-3-pro": 3, "gemini-2.5-pro": 2, "Gemini-3.6-Flash": 3,
 		"gemini-10.1-pro": 10, "gemini-flash": 0, "claude-sonnet-4-6": 0, "": 0,
 		"models/gemini-3.5-flash": 3, "publishers/google/models/gemini-2.5-flash": 2,
+		"gemini-helium": 4, "Gemini-Helium": 4, "gemini-helium-001": 4,
+		"publishers/google/models/gemini-helium": 4, "gemini-heliumx": 0,
 	} {
 		if got := geminiMajorVersion(id); got != want {
 			t.Errorf("geminiMajorVersion(%q) = %d, want %d", id, got, want)

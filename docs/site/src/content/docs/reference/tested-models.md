@@ -183,6 +183,7 @@ alone, with thinking off and with a budget, every thinking level from
 | `claude-opus-5-5`, `claude-sonnet-5-5` | 26 / 26 pass. Before the 5.5 rules, thinking off and every sampling shape failed |
 | `claude-opus-5`, `claude-sonnet-5`, `claude-haiku-5-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-opus-4-5`, `claude-haiku-4-5` | 104 / 104 pass |
 | `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon` | 39 / 39 pass. Without the fitting, every budget shape, `MINIMAL`, and `XHIGH` on Carbon are a 400 |
+| `gemini-helium` | 13 / 13 pass (2026-12-22). Rejects every budget shape and `MAX` (400); accepts `MINIMAL` through `XHIGH` and mixed built-in + function tools |
 
 The per-model tables the adapters follow are in `dialect/anthropic`
 (`rejectsSampling`, `exclusiveTemperatureTopP`, `applyThinkingOff`,
