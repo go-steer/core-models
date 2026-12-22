@@ -77,7 +77,7 @@ Levels are read case-insensitively; an unrecognised one is ignored.
 
 | Level | Claude (`output_config.effort`) | Gemini 4 (`thinkingLevel`) | OpenAI Responses (`reasoning.effort`) |
 |---|---|---|---|
-| `MINIMAL` | `low` | `LOW` | `minimal` |
+| `MINIMAL` | `low` | `LOW` (`MINIMAL` on Helium) | `minimal` |
 | `LOW`, `MEDIUM`, `HIGH` | same | same | same |
 | `XHIGH` | `xhigh` | `XHIGH` (`HIGH` on Carbon and Argon) | `high` |
 | `llm.ThinkingLevelMax` | `max` | the model's top level | `high` |

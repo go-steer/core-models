@@ -2,13 +2,20 @@
 
 ## Unreleased
 
+## v0.17.4 (2026-12-22)
+
+### Fixed
+
+- **Treat `gemini-helium` as Gemini 4 in `dialect/gemini` (#126).** `geminiMajorVersion` previously returned `0` for `gemini-helium`, causing `builtinsCompatible` to drop server-side built-in tools alongside function declarations and `fitThinking` to skip Gemini 4 `ThinkingBudget` conversion. Measured on Vertex AI `global` (2026-12-22): `gemini-helium` rejects `ThinkingBudget` (400), accepts mixed built-in + function tools, preserves `MINIMAL`, and accepts up to `XHIGH` (`llm.ThinkingLevelMax` maps to `XHIGH`).
+
 ## v0.17.3 (2026-12-22)
 
 ### Changed
 
 - **The built-in pricing table is regenerated** from LiteLLM (2026-12-22):
   - Added `gemini-helium` (bare, `gemini/`, `vertex/`, 1,048,576 context window).
-  - Added `claude-opus-5-6` and `claude-sonnet-5-6` (bare and `anthropic/`, 1,000,000 context window).
+  - Added `claude-opus-5-6` and `claude-sonnet-5-6` (bare, `anthropic/`, and `anthropic-vertex/`, 1,000,000 context window).
+  - Added `openai/gpt-6.3-astra-law` (backend-qualified row).
 
 ## v0.17.2 (2026-12-17)
 
