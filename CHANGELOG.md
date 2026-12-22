@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.17.3 (2026-12-22)
+
+### Changed
+
+- **The built-in pricing table is regenerated** from LiteLLM (2026-12-22):
+  - Added `gemini-helium` (bare, `gemini/`, `vertex/`, 1,048,576 context window).
+  - Added `claude-opus-5-6` and `claude-sonnet-5-6` (bare and `anthropic/`, 1,000,000 context window).
+
 ## v0.17.2 (2026-12-17)
 
 ### Changed
